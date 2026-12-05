@@ -1,0 +1,173 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ course_name }} | Skill Sphere{% endblock %}
+
+{% block body %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <a class="back-link" href="{{ url_for('dashboard') }}">
+                    <i class="bi bi-arrow-left"></i> All courses
+                </a>
+
+                <h1 class="page-title mt-2">{{ course_name }}</h1>
+
+                <p class="muted mb-0">
+                    {{ course.description }}
+                </p>
+            </div>
+
+            <div class="avatar">
+                {{ session.get('learner','L')[:1]|upper }}
+            </div>
+
+        </header>
+
+        <div class="section-heading mt-5">
+            <div>
+                <span class="eyebrow">CHOOSE A LEARNING PATH</span>
+                <h2>Explore Topics</h2>
+            </div>
+        </div>
+        <div class="lesson-search">
+    <i class="bi bi-search"></i>
+    <input
+        type="text"
+        id="topicSearch"
+        placeholder="Search lessons in this course..."
+    >
+</div>
+
+<p id="noTopicsMessage" style="display:none;">
+    No matching lessons found.
+</p>
+
+        <div class="learning-path-list">
+
+            {% for sub_name, topics in course.subcourses.items() %}
+
+            <section class="path-card">
+
+                <div class="path-heading">
+
+                    <div class="path-number">
+                        {{ "%02d"|format(loop.index) }}
+                    </div>
+
+                    <div>
+                        <h3>{{ sub_name }}</h3>
+                        <p>{{ topics|length }} tutorials available</p>
+                    </div>
+
+                </div>
+
+                <div class="topic-cards">
+
+                    {% for topic in topics %}
+
+                    <a class="topic-card"
+                       href="{{ url_for(
+                           'play',
+                           course_name=course_name,
+                           subcategory=sub_name,
+                           topic=topic.title
+                       ) }}">
+
+                        <div class="topic-thumbnail">
+
+                            <img
+                                src="https://img.youtube.com/vi/{{ topic.video_id|replace(' ','') }}/hqdefault.jpg"
+                                alt="{{ topic.title }}"
+                                loading="lazy"
+                            >
+
+                            <span class="thumbnail-play">
+                                <i class="bi bi-play-fill"></i>
+                            </span>
+
+                        </div>
+
+                        <div class="topic-card-content">
+
+                            <span class="course-kicker">
+                                VIDEO LESSON
+                            </span>
+
+                            <h4>{{ topic.title }}</h4>
+
+                            <span class="topic-watch">
+                                Watch lesson
+                                <i class="bi bi-arrow-up-right"></i>
+                            </span>
+
+                        </div>
+
+                    </a>
+
+                    {% endfor %}
+
+                </div>
+
+            </section>
+
+            {% endfor %}
+
+        </div>
+
+        <footer class="page-footer">
+            Skill Sphere <span>·</span>
+            Learn with clarity. Grow with consistency.
+        </footer>
+
+    </main>
+
+</div>
+<script>
+const topicSearch = document.getElementById("topicSearch");
+
+topicSearch.addEventListener("input", function () {
+
+    const searchValue = this.value.toLowerCase();
+
+    document.querySelectorAll(".path-card").forEach(section => {
+
+        const cards = section.querySelectorAll(".topic-card");
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+
+            const title = card.textContent.toLowerCase();
+
+            if (title.includes(searchValue)) {
+                card.style.display = "";
+                visibleCount++;
+            } else {
+                card.style.display = "none";
+            }
+
+        });
+
+        section.style.display = visibleCount > 0 ? "" : "none";
+
+    });
+
+    const noResults = document.getElementById("noTopicsMessage");
+
+    const totalVisible = document.querySelectorAll(
+        ".topic-card:not([style*='display: none'])"
+    ).length;
+
+    noResults.style.display = totalVisible === 0 ? "block" : "none";
+
+});
+</script>
+
+{% endblock %}

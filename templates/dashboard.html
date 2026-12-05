@@ -1,0 +1,444 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Skill Sphere{% endblock %}
+
+{% block body %}
+
+{% set lesson_data = namespace(ids=[]) %}
+
+{% for course_name, course in courses.items() %}
+    {% for subcategory, topics in course.subcourses.items() %}
+        {% for topic in topics %}
+            {% set lesson_id = course_name ~ '|||' ~ subcategory ~ '|||' ~ topic['title'] %}
+            {% set lesson_data.ids = lesson_data.ids + [lesson_id] %}
+        {% endfor %}
+    {% endfor %}
+{% endfor %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <!-- Top Navigation -->
+        <header class="topbar">
+
+            <div>
+                <span class="eyebrow">LEARNING OVERVIEW</span>
+                <h1 class="page-title">Dashboard</h1>
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="search-pill">
+                    <i class="bi bi-search"></i>
+
+                    <input
+                        id="courseSearch"
+                        placeholder="Search courses..."
+                        aria-label="Search courses"
+                    >
+                </div>
+
+                <div class="avatar">
+                    {{ learner[:1]|upper }}
+                </div>
+
+                <span class="fw-semibold">
+                    {{ learner }}
+                </span>
+
+            </div>
+
+        </header>
+
+
+        <!-- Welcome Banner -->
+        <section class="welcome-panel">
+
+            <div>
+
+                <span class="welcome-tag">
+                    YOUR LEARNING SPACE
+                </span>
+
+                <h2>
+                    Welcome back,
+                    <br>
+                    <em>{{ learner }}.</em>
+                </h2>
+
+                <p>
+                    Keep building your knowledge.
+                    Every lesson brings you one step closer to your goals.
+                </p>
+
+                <a class="btn btn-light btn-lg"
+                   href="{{ url_for('recommendations') }}">
+
+                    Continue learning
+                    <i class="bi bi-arrow-up-right ms-2"></i>
+
+                </a>
+
+            </div>
+
+            <div class="welcome-art">
+
+                <i class="bi bi-mortarboard-fill"></i>
+
+                <span class="art-orbit orbit-a"></span>
+                <span class="art-orbit orbit-b"></span>
+                <span class="art-dot"></span>
+
+            </div>
+
+        </section>
+
+
+        <!-- Learning Statistics -->
+        <section class="mt-4">
+
+            <div class="section-heading">
+
+                <div>
+                    <span class="eyebrow">YOUR ACTIVITY</span>
+                    <h2>Learning at a glance</h2>
+                </div>
+
+            </div>
+
+
+            <div class="row g-3 mt-2">
+
+                <!-- Available Courses -->
+                <div class="col-md-4">
+
+                    <div class="card h-100 border-0 shadow-sm p-3">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <span class="muted">Available Courses</span>
+
+                            <i class="bi bi-journals fs-4"></i>
+
+                        </div>
+
+                        <h2 class="mt-3 mb-1">
+                            {{ courses|length }}
+                        </h2>
+
+                        <small class="muted">
+                            Technical course domains
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Completed Lessons -->
+                <div class="col-md-4">
+
+                    <div class="card h-100 border-0 shadow-sm p-3">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <span class="muted">Completed Lessons</span>
+
+                            <i class="bi bi-check-circle fs-4"></i>
+
+                        </div>
+
+                        <h2 class="mt-3 mb-1" id="completedLessons">
+                            0
+                        </h2>
+
+                        <small class="muted">
+                            Lessons completed
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Overall Progress -->
+                <div class="col-md-4">
+
+                    <div class="card h-100 border-0 shadow-sm p-3">
+
+                        <div class="d-flex justify-content-between align-items-center">
+
+                            <span class="muted">Overall Progress</span>
+
+                            <i class="bi bi-graph-up-arrow fs-4"></i>
+
+                        </div>
+
+                        <h2 class="mt-3 mb-1" id="overallPercentage">
+                            0%
+                        </h2>
+
+                        <div class="progress mt-2" style="height: 8px;">
+
+                            <div
+                                class="progress-bar"
+                                id="overallProgressBar"
+                                role="progressbar"
+                                style="width: 0%;"
+                                aria-valuenow="0"
+                                aria-valuemin="0"
+                                aria-valuemax="100">
+                            </div>
+
+                        </div>
+
+                        <small class="muted mt-2">
+                            Across all available lessons
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- Course Section Heading -->
+        <div class="section-heading mt-5">
+
+            <div>
+                <span class="eyebrow">
+                    EXPLORE THE LIBRARY
+                </span>
+
+                <h2>Course domains</h2>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+
+                <span class="count-pill">
+                    {{ courses|length }} course domains
+                </span>
+
+                <a href="{{ url_for('all_courses') }}"
+                   class="btn btn-outline-primary btn-sm">
+
+                    View All
+                    <i class="bi bi-arrow-right"></i>
+
+                </a>
+
+            </div>
+
+        </div>
+
+
+        <!-- Course Cards -->
+        <section class="course-grid" id="courseGrid">
+
+            {% for name, course in courses.items() %}
+
+            <a
+                class="course-card"
+                href="{{ url_for('courses', course_name=name) }}"
+                data-course="{{ (name ~ ' ' ~ course.description)|lower }}"
+            >
+
+                <!-- Course Cover -->
+                <div class="course-cover {{ course.color }}">
+
+                    <span class="cover-index">
+                        DOMAIN {{ "%02d"|format(loop.index) }}
+                    </span>
+
+                    <i class="bi {{ course.icon }}"></i>
+
+                </div>
+
+
+                <!-- Course Information -->
+                <div class="course-card-body">
+
+                    <span class="course-kicker">
+                        TECHNOLOGY
+                    </span>
+
+                    <h3>{{ name }}</h3>
+
+                    <p>
+                        {{ course.description }}
+                    </p>
+
+                    <div class="course-card-bottom">
+
+                        <span>
+                            {{ course.subcourses|length }}
+                            learning paths
+                        </span>
+
+                        <span class="round-arrow">
+                            <i class="bi bi-arrow-up-right"></i>
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </a>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- No Search Results -->
+        <p id="noResults"
+           class="muted mt-4"
+           style="display:none;">
+
+            No matching courses found.
+
+        </p>
+
+
+        <!-- Footer -->
+        <footer class="page-footer">
+
+            Skill Sphere
+            <span>·</span>
+            Learn with clarity. Grow with consistency.
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Hidden Lesson Data -->
+<div
+    id="dashboardLessonData"
+    data-lesson-ids='{{ lesson_data.ids|tojson|forceescape }}'
+    style="display:none;">
+</div>
+
+
+<!-- Dashboard JavaScript -->
+<script>
+
+    const search = document.getElementById("courseSearch");
+
+    const storageKey = "skillsphere_completed_lessons";
+
+
+    // Get all valid lesson IDs
+    const lessonData = document.getElementById("dashboardLessonData");
+
+    const allLessonIds = JSON.parse(
+        lessonData.dataset.lessonIds
+    );
+
+
+    // Read completed lessons
+    function getCompletedLessons() {
+
+        try {
+
+            const savedData = localStorage.getItem(storageKey);
+
+            return savedData ? JSON.parse(savedData) : [];
+
+        } catch (error) {
+
+            console.error("Unable to read learning progress:", error);
+
+            return [];
+
+        }
+
+    }
+
+
+    // Update dashboard statistics
+    function updateDashboardStats() {
+
+        const savedLessons = getCompletedLessons();
+
+        const completedLessons = savedLessons.filter(id =>
+            typeof id === "string" && allLessonIds.includes(id)
+        );
+
+        const totalLessons = allLessonIds.length;
+
+        const completedCount = completedLessons.length;
+
+        const percentage = totalLessons > 0
+            ? Math.round((completedCount / totalLessons) * 100)
+            : 0;
+
+
+        document.getElementById("completedLessons").textContent =
+            completedCount;
+
+        document.getElementById("overallPercentage").textContent =
+            percentage + "%";
+
+        const progressBar =
+            document.getElementById("overallProgressBar");
+
+        progressBar.style.width = percentage + "%";
+
+        progressBar.setAttribute("aria-valuenow", percentage);
+
+    }
+
+
+    // Search courses
+    search.addEventListener("input", function () {
+
+        const value = this.value.toLowerCase().trim();
+
+        let visibleCount = 0;
+
+        document.querySelectorAll(".course-card").forEach(card => {
+
+            const courseName = card.dataset.course;
+
+            const matches = courseName.includes(value);
+
+            card.style.display = matches ? "" : "none";
+
+            if (matches) {
+                visibleCount++;
+            }
+
+        });
+
+        document.getElementById("noResults").style.display =
+            visibleCount === 0 ? "block" : "none";
+
+    });
+
+
+    // Initial dashboard update
+    updateDashboardStats();
+
+
+    // Update if progress changes in another browser tab
+    window.addEventListener("storage", function (event) {
+
+        if (event.key === storageKey) {
+            updateDashboardStats();
+        }
+
+    });
+
+</script>
+
+{% endblock %}

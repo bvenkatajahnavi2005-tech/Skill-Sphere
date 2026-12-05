@@ -1,0 +1,517 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Progress | Skill Sphere{% endblock %}
+
+{% block body %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+
+            <div>
+                <span class="eyebrow">YOUR LEARNING ACTIVITY</span>
+                <h1 class="page-title">My Progress</h1>
+                <p class="muted">
+                    Track your learning journey and achievements.
+                </p>
+            </div>
+
+            <div class="avatar">
+                {{ session.get('learner', 'L')[:1]|upper }}
+            </div>
+
+        </header>
+
+
+        <!-- Overall Progress -->
+        <section class="progress-summary">
+
+            <div>
+                <span class="eyebrow">OVERALL COMPLETION</span>
+
+                <h2 id="overallPercent">0%</h2>
+
+                <p id="overallCount">
+                    0 of {{ total_lessons }} lessons completed
+                </p>
+            </div>
+
+            <div class="progress-ring" id="progressRing">
+                <span id="ringPercent">0%</span>
+            </div>
+
+        </section>
+
+
+        <!-- Statistics -->
+        <div class="stats-grid progress-stats">
+
+            <div class="stat-card">
+                <span class="stat-icon teal-bg">
+                    <i class="bi bi-check-circle"></i>
+                </span>
+
+                <div>
+                    <strong id="completedCount">0</strong>
+                    <span>Completed lessons</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon amber-bg">
+                    <i class="bi bi-play-circle"></i>
+                </span>
+
+                <div>
+                    <strong id="remainingCount">
+                        {{ total_lessons }}
+                    </strong>
+                    <span>Remaining lessons</span>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-icon purple-bg">
+                    <i class="bi bi-book"></i>
+                </span>
+
+                <div>
+                    <strong>{{ course_names|length }}</strong>
+                    <span>Available courses</span>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Course-wise Progress -->
+        <div class="section-heading mt-5">
+
+            <div>
+                <span class="eyebrow">LEARNING PERFORMANCE</span>
+                <h2>Course-wise Progress</h2>
+            </div>
+
+            <button
+                class="btn btn-outline-secondary btn-sm"
+                id="resetProgress"
+                type="button">
+
+                <i class="bi bi-arrow-counterclockwise"></i>
+                Reset Progress
+
+            </button>
+
+        </div>
+
+
+        <!-- Course Progress List -->
+        <section class="progress-course-list">
+
+            {% for course in course_names %}
+
+            <div
+                class="progress-course"
+                data-course="{{ course }}">
+
+                <div class="progress-course-top">
+
+                    <strong>{{ course }}</strong>
+
+                    <span class="progress-count">
+                        0 / 0
+                    </span>
+
+                </div>
+
+                <div class="progress-track">
+
+                    <div class="progress-fill"></div>
+
+                </div>
+
+                <span class="progress-percent">
+                    0% completed
+                </span>
+
+            </div>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- Message -->
+        <div class="progress-message" id="progressMessage">
+
+            Start learning and mark your lessons as completed!
+
+        </div>
+
+
+        <footer class="page-footer">
+            Skill Sphere
+            <span>·</span>
+            Learn with clarity. Grow with consistency.
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Hidden Lesson Data -->
+<div id="lessonData"
+     data-total="{{ total_lessons }}"
+     hidden>
+
+    {% for lesson in lessons %}
+
+    <div
+        class="lesson-record"
+        data-id="{{ lesson.id }}"
+        data-course="{{ lesson.course }}">
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- Progress Tracking JavaScript -->
+<script>
+
+    const storageKey = "skillsphere_completed_lessons";
+
+    const lessonElements = document.querySelectorAll(
+        ".lesson-record"
+    );
+
+    const allLessons = Array.from(lessonElements).map(
+        function(element) {
+
+            return {
+                id: element.dataset.id,
+                course: element.dataset.course
+            };
+
+        }
+    );
+
+
+    // Get completed lessons
+    function getCompletedLessons() {
+
+        try {
+
+            const savedData = localStorage.getItem(storageKey);
+
+            return savedData ? JSON.parse(savedData) : [];
+
+        } catch (error) {
+
+            console.error("Unable to read progress:", error);
+
+            return [];
+
+        }
+
+    }
+
+
+    // Update overall and course-wise progress
+    function updateProgress() {
+
+        const completedLessons = getCompletedLessons();
+
+        const validCompleted = completedLessons.filter(
+            function(id) {
+
+                return allLessons.some(
+                    function(lesson) {
+                        return lesson.id === id;
+                    }
+                );
+
+            }
+        );
+
+        const total = allLessons.length;
+
+        const completed = validCompleted.length;
+
+        const remaining = total - completed;
+
+        const percentage = total > 0
+            ? Math.round((completed / total) * 100)
+            : 0;
+
+
+        // Overall completion
+        document.getElementById(
+            "overallPercent"
+        ).textContent = percentage + "%";
+
+        document.getElementById(
+            "ringPercent"
+        ).textContent = percentage + "%";
+
+
+        // Lesson counts
+        document.getElementById(
+            "overallCount"
+        ).textContent = completed + " of " + total +
+            " lessons completed";
+
+        document.getElementById(
+            "completedCount"
+        ).textContent = completed;
+
+        document.getElementById(
+            "remainingCount"
+        ).textContent = remaining;
+
+
+        // Circular progress
+        document.getElementById(
+            "progressRing"
+        ).style.background =
+            "conic-gradient(var(--teal) " +
+            percentage * 3.6 +
+            "deg, #e8edf0 0deg)";
+
+
+        // Individual course progress
+        document.querySelectorAll(
+            ".progress-course"
+        ).forEach(function(row) {
+
+            const courseName = row.dataset.course;
+
+            const courseLessons = allLessons.filter(
+                function(lesson) {
+                    return lesson.course === courseName;
+                }
+            );
+
+            const courseCompleted = courseLessons.filter(
+                function(lesson) {
+                    return validCompleted.includes(lesson.id);
+                }
+            ).length;
+
+            const courseTotal = courseLessons.length;
+
+            const coursePercentage = courseTotal > 0
+                ? Math.round(
+                    (courseCompleted / courseTotal) * 100
+                )
+                : 0;
+
+
+            row.querySelector(
+                ".progress-count"
+            ).textContent =
+                courseCompleted + " / " + courseTotal;
+
+
+            row.querySelector(
+                ".progress-fill"
+            ).style.width = coursePercentage + "%";
+
+
+            row.querySelector(
+                ".progress-percent"
+            ).textContent =
+                coursePercentage + "% completed";
+
+        });
+
+
+        // Motivational message
+        const message = document.getElementById(
+            "progressMessage"
+        );
+
+        if (percentage === 100 && total > 0) {
+
+            message.textContent =
+                "Congratulations! You completed all available lessons!";
+
+        } else if (completed > 0) {
+
+            message.textContent =
+                "Great progress! Keep learning and moving forward.";
+
+        } else {
+
+            message.textContent =
+                "Start learning and mark your lessons as completed!";
+
+        }
+
+    }
+
+
+    // Reset progress
+    document.getElementById(
+        "resetProgress"
+    ).addEventListener("click", function() {
+
+        const confirmation = confirm(
+            "Are you sure you want to reset all lesson progress?"
+        );
+
+        if (confirmation) {
+
+            localStorage.removeItem(storageKey);
+
+            updateProgress();
+
+        }
+
+    });
+
+
+    // Run when page loads
+    updateProgress();
+
+</script>
+
+
+<style>
+
+    .progress-summary {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 28px 34px;
+    }
+
+    .progress-summary h2 {
+        font-size: 42px;
+        font-weight: 800;
+        margin: 8px 0;
+    }
+
+    .progress-summary p {
+        color: var(--muted);
+        font-size: 13px;
+    }
+
+    .progress-ring {
+        width: 116px;
+        height: 116px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        position: relative;
+        background: conic-gradient(
+            var(--teal) 0deg,
+            #e8edf0 0deg
+        );
+    }
+
+    .progress-ring::before {
+        content: "";
+        position: absolute;
+        inset: 10px;
+        border-radius: 50%;
+        background: white;
+    }
+
+    .progress-ring span {
+        position: relative;
+        z-index: 1;
+        font-size: 19px;
+        font-weight: 800;
+        color: var(--navy);
+    }
+
+    .progress-course-list {
+        display: grid;
+        gap: 14px;
+        max-width: 900px;
+    }
+
+    .progress-course {
+        background: white;
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+    }
+
+    .progress-course-top {
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        margin-bottom: 10px;
+    }
+
+    .progress-course-top strong {
+        font-weight: 800;
+    }
+
+    .progress-count,
+    .progress-percent {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 8px;
+        border-radius: 20px;
+        background: #edf0f3;
+        overflow: hidden;
+        margin-bottom: 8px;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--teal);
+        border-radius: inherit;
+        transition: width 0.3s ease;
+    }
+
+    .progress-percent {
+        display: block;
+    }
+
+    .progress-message {
+        background: #e8f5f2;
+        color: var(--teal-dark);
+        padding: 17px 20px;
+        border-radius: 12px;
+        margin-top: 25px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    @media(max-width: 760px) {
+
+        .progress-summary {
+            padding: 22px;
+        }
+
+        .progress-ring {
+            width: 88px;
+            height: 88px;
+        }
+
+    }
+
+</style>
+
+{% endblock %}

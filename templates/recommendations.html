@@ -1,0 +1,968 @@
+
+{% extends "base.html" %}
+
+{% block title %}Recommendations | Skill Sphere{% endblock %}
+
+{% block body %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+            <div>
+                <span class="eyebrow">PERSONALIZED LEARNING</span>
+                <h1 class="page-title">Recommended For You</h1>
+                <p class="muted">
+                    Discover what to learn next based on your interests and progress.
+                </p>
+            </div>
+
+            <div class="avatar">
+                {{ session.get('learner', 'L')[:1]|upper }}
+            </div>
+        </header>
+
+
+        <!-- Recommendation Banner -->
+        <section class="recommendation-banner">
+            <div>
+                <span class="eyebrow">YOUR NEXT STEP</span>
+
+                <h2 id="bannerTitle">
+                    Keep growing your skills!
+                </h2>
+
+                <p id="bannerDescription">
+                    Your learning suggestions are based on your activity and interests.
+                </p>
+
+                <a href="{{ url_for('all_courses') }}"
+                   class="btn btn-light mt-3">
+                    Explore All Courses
+                    <i class="bi bi-arrow-up-right ms-2"></i>
+                </a>
+            </div>
+
+            <i class="bi bi-stars"></i>
+        </section>
+
+
+        <!-- Learning Summary -->
+        <section class="recommendation-stats">
+
+            <div class="recommendation-stat">
+                <i class="bi bi-journals"></i>
+                <div>
+                    <h3 id="totalCourses">0</h3>
+                    <span>Total Courses</span>
+                </div>
+            </div>
+
+            <div class="recommendation-stat">
+                <i class="bi bi-play-circle"></i>
+                <div>
+                    <h3 id="inProgressCourses">0</h3>
+                    <span>In Progress</span>
+                </div>
+            </div>
+
+            <div class="recommendation-stat">
+                <i class="bi bi-check-circle"></i>
+                <div>
+                    <h3 id="completedCourses">0</h3>
+                    <span>Completed</span>
+                </div>
+            </div>
+
+            <div class="recommendation-stat">
+                <i class="bi bi-compass"></i>
+                <div>
+                    <h3 id="newCourses">0</h3>
+                    <span>Not Started</span>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- Recommendation Heading -->
+        <div class="recommendation-heading">
+            <div>
+                <span class="eyebrow">BASED ON YOUR ACTIVITY</span>
+                <h2>Learning Suggestions</h2>
+                <p class="muted" id="interestMessage"></p>
+            </div>
+
+            <span id="recommendationCount" class="count-pill">
+                {{ courses|length }} courses
+            </span>
+        </div>
+
+
+        <!-- Filters -->
+        <div class="recommendation-filters">
+
+            <button class="filter-btn active" data-filter="all">
+                All Courses
+            </button>
+
+            <button class="filter-btn" data-filter="progress">
+                Continue Learning
+            </button>
+
+            <button class="filter-btn" data-filter="new">
+                Suggested Next
+            </button>
+
+            <button class="filter-btn" data-filter="completed">
+                Completed
+            </button>
+
+        </div>
+
+
+        <!-- Recommendation Cards -->
+        <section class="recommendation-grid" id="recommendationGrid">
+
+            {% for course in courses %}
+
+            <article
+                class="recommendation-card"
+                data-course="{{ course.name|lower }}"
+                data-description="{{ course.description|lower }}"
+                data-total="{{ course.total_lessons }}"
+                data-priority="3"
+                data-status="new">
+
+                <div class="recommendation-card-top">
+
+                    <span class="recommendation-icon {{ course.color }}">
+                        <i class="bi {{ course.icon }}"></i>
+                    </span>
+
+                    <span class="recommendation-status">
+                        Explore Next
+                    </span>
+
+                </div>
+
+                <h3>{{ course.name }}</h3>
+
+                <p>{{ course.description }}</p>
+
+                <!-- Progress -->
+                <div class="recommendation-progress">
+
+                    <div class="recommendation-progress-top">
+                        <span class="lesson-count">
+                            0 / {{ course.total_lessons }} lessons
+                        </span>
+
+                        <span class="lesson-percent">0%</span>
+                    </div>
+
+                    <div class="progress-track">
+                        <div class="progress-fill"></div>
+                    </div>
+
+                </div>
+
+                <!-- Course Action -->
+                <a class="recommendation-link"
+                   href="{{ url_for('courses', course_name=course.name) }}">
+
+                    <span class="recommendation-action">
+                        Start Learning
+                    </span>
+
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+
+                <!-- Hidden Lesson IDs -->
+                <div class="course-lessons" hidden>
+
+                    {% for lesson in course.lessons %}
+                    <span data-id="{{ lesson.id }}"></span>
+                    {% endfor %}
+
+                </div>
+
+            </article>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- No Results -->
+        <div id="noRecommendations"
+             class="recommendation-empty"
+             style="display:none;">
+
+            <i class="bi bi-search"></i>
+
+            <h3>No courses found</h3>
+
+            <p>
+                There are no courses in this category yet.
+                Try another filter.
+            </p>
+
+            <button class="btn btn-outline-primary"
+                    id="showAllCourses">
+                Show All Courses
+            </button>
+
+        </div>
+
+
+        <footer class="page-footer">
+            Skill Sphere
+            <span>·</span>
+            Learn with clarity. Grow with consistency.
+        </footer>
+
+    </main>
+
+</div>
+
+
+<script>
+
+    const storageKey = "skillsphere_completed_lessons";
+    const settingsKey = "skillsphere_user_settings";
+
+    let currentFilter = "all";
+
+
+    // Read completed lessons
+    function getCompletedLessons() {
+
+        try {
+
+            const savedData = localStorage.getItem(storageKey);
+            const parsedData = savedData ? JSON.parse(savedData) : [];
+
+            return Array.isArray(parsedData) ? parsedData : [];
+
+        } catch (error) {
+
+            console.error("Unable to read progress:", error);
+            return [];
+
+        }
+
+    }
+
+
+    // Read Settings preferences
+    function getUserSettings() {
+
+        try {
+
+            return JSON.parse(
+                localStorage.getItem(settingsKey) || "{}"
+            );
+
+        } catch (error) {
+
+            return {};
+
+        }
+
+    }
+
+
+    // Match course with preferred category
+    function matchesPreferredCategory(card, category) {
+
+        if (!category || category === "Other") {
+            return false;
+        }
+
+        const courseText = (
+            card.dataset.course + " " + card.dataset.description
+        ).toLowerCase();
+
+        const keywords = {
+
+            "Programming": [
+                "programming", "python", "java",
+                "c programming", "c++", "data structures",
+                "algorithms"
+            ],
+
+            "Web Development": [
+                "web", "html", "css", "javascript",
+                "bootstrap", "frontend"
+            ],
+
+            "Data Science": [
+                "data science", "machine learning",
+                "artificial intelligence", "analytics",
+                "big data", "deep learning"
+            ],
+
+            "Cloud Computing": [
+                "cloud", "aws", "azure", "devops"
+            ],
+
+            "Cyber Security": [
+                "cyber security", "cybersecurity",
+                "security", "ethical hacking", "cryptography"
+            ],
+
+            "Database": [
+                "database", "dbms", "sql", "mysql", "mongodb"
+            ],
+
+            "Mobile Development": [
+                "mobile", "android", "ios", "app development"
+            ]
+
+        };
+
+        const categoryKeywords = keywords[category] || [];
+
+        return categoryKeywords.some(function(keyword) {
+
+            return courseText.includes(keyword);
+
+        });
+
+    }
+
+
+    // Update recommendations
+    function updateRecommendations() {
+
+        const completedLessons = getCompletedLessons();
+        const userSettings = getUserSettings();
+
+        const preferredCategory = userSettings.category || "";
+
+        const cards = Array.from(
+            document.querySelectorAll(".recommendation-card")
+        );
+
+        let inProgressCount = 0;
+        let completedCount = 0;
+        let newCount = 0;
+        let matchingCount = 0;
+
+
+        cards.forEach(function(card) {
+
+            const lessonElements = card.querySelectorAll(
+                ".course-lessons span"
+            );
+
+            const lessonIds = Array.from(
+                lessonElements
+            ).map(function(element) {
+
+                return element.dataset.id;
+
+            });
+
+            const total = lessonIds.length;
+
+            const completed = lessonIds.filter(function(id) {
+
+                return completedLessons.includes(id);
+
+            }).length;
+
+
+            const percentage = total > 0
+                ? Math.round((completed / total) * 100)
+                : 0;
+
+
+            // Update progress
+            card.querySelector(".lesson-count").textContent =
+                completed + " / " + total + " lessons";
+
+            card.querySelector(".lesson-percent").textContent =
+                percentage + "%";
+
+            card.querySelector(".progress-fill").style.width =
+                percentage + "%";
+
+
+            const status = card.querySelector(
+                ".recommendation-status"
+            );
+
+            const action = card.querySelector(
+                ".recommendation-action"
+            );
+
+
+            // Completed courses get lowest priority
+            if (total > 0 && completed === total) {
+
+                status.textContent = "Completed";
+
+                card.dataset.priority = "4";
+                card.dataset.status = "completed";
+
+                action.textContent = "Review Course";
+
+                completedCount++;
+
+            }
+
+            // In-progress courses get highest priority
+            else if (completed > 0) {
+
+                status.textContent = "Continue Learning";
+
+                card.dataset.priority = "1";
+                card.dataset.status = "progress";
+
+                action.textContent = "Continue Course";
+
+                inProgressCount++;
+
+            }
+
+            // New courses
+            else {
+
+                card.dataset.status = "new";
+
+                action.textContent = "Start Learning";
+
+                newCount++;
+
+                if (
+                    matchesPreferredCategory(
+                        card,
+                        preferredCategory
+                    )
+                ) {
+
+                    status.textContent = "Matches Your Interest";
+
+                    card.dataset.priority = "2";
+                    card.dataset.interest = "yes";
+
+                    matchingCount++;
+
+                }
+
+                else {
+
+                    status.textContent = "Explore Next";
+
+                    card.dataset.priority = "3";
+                    card.dataset.interest = "no";
+
+                }
+
+            }
+
+        });
+
+
+        // Update statistics
+        document.getElementById("totalCourses").textContent =
+            cards.length;
+
+        document.getElementById("inProgressCourses").textContent =
+            inProgressCount;
+
+        document.getElementById("completedCourses").textContent =
+            completedCount;
+
+        document.getElementById("newCourses").textContent =
+            newCount;
+
+
+        // Update interest information
+        const interestMessage =
+            document.getElementById("interestMessage");
+
+        if (preferredCategory) {
+
+            interestMessage.textContent =
+                "Your preferred category: " + preferredCategory;
+
+        } else {
+
+            interestMessage.textContent =
+                "Set your preferred category in Settings to personalize suggestions.";
+
+        }
+
+
+        // Update banner
+        const bannerTitle =
+            document.getElementById("bannerTitle");
+
+        const bannerDescription =
+            document.getElementById("bannerDescription");
+
+
+        if (inProgressCount > 0) {
+
+            bannerTitle.textContent =
+                "Pick up where you left off!";
+
+            bannerDescription.textContent =
+                "You have " + inProgressCount +
+                " course(s) waiting for you. Continue building your skills.";
+
+        }
+
+        else if (matchingCount > 0) {
+
+            bannerTitle.textContent =
+                "Learning based on your interests!";
+
+            bannerDescription.textContent =
+                matchingCount + " new course(s) match your preferred category: " +
+                preferredCategory + ". Start exploring!";
+
+        }
+
+        else if (newCount > 0) {
+
+            bannerTitle.textContent =
+                "Ready for a new challenge?";
+
+            bannerDescription.textContent =
+                preferredCategory
+                ? "Explore other technical domains and expand your knowledge."
+                : "Explore a new technical domain and begin your learning journey.";
+
+        }
+
+        else if (cards.length > 0) {
+
+            bannerTitle.textContent =
+                "Amazing work!";
+
+            bannerDescription.textContent =
+                "You have completed all available courses. Review lessons whenever you like.";
+
+        }
+
+
+        // Sort by priority
+        cards.sort(function(a, b) {
+
+            return Number(a.dataset.priority) -
+                   Number(b.dataset.priority);
+
+        });
+
+
+        const grid = document.getElementById(
+            "recommendationGrid"
+        );
+
+        cards.forEach(function(card) {
+
+            grid.appendChild(card);
+
+        });
+
+
+        applyRecommendationFilter();
+
+    }
+
+
+    // Filter recommendations
+    function applyRecommendationFilter() {
+
+        const cards = document.querySelectorAll(
+            ".recommendation-card"
+        );
+
+        let visibleCount = 0;
+
+        cards.forEach(function(card) {
+
+            const matches =
+                currentFilter === "all" ||
+                card.dataset.status === currentFilter;
+
+            card.style.display = matches ? "" : "none";
+
+            if (matches) {
+                visibleCount++;
+            }
+
+        });
+
+
+        document.getElementById(
+            "recommendationCount"
+        ).textContent =
+            visibleCount +
+            (visibleCount === 1 ? " course" : " courses");
+
+
+        document.getElementById(
+            "noRecommendations"
+        ).style.display =
+            visibleCount === 0 ? "block" : "none";
+
+
+        document.getElementById(
+            "recommendationGrid"
+        ).style.display =
+            visibleCount === 0 ? "none" : "grid";
+
+    }
+
+
+    // Filter buttons
+    document.querySelectorAll(".filter-btn").forEach(
+        function(button) {
+
+            button.addEventListener("click", function() {
+
+                document.querySelectorAll(".filter-btn").forEach(
+                    function(item) {
+
+                        item.classList.remove("active");
+
+                    }
+                );
+
+                this.classList.add("active");
+
+                currentFilter = this.dataset.filter;
+
+                applyRecommendationFilter();
+
+            });
+
+        }
+    );
+
+
+    // Show all courses
+    document.getElementById(
+        "showAllCourses"
+    ).addEventListener("click", function() {
+
+        currentFilter = "all";
+
+        document.querySelectorAll(".filter-btn").forEach(
+            function(button) {
+
+                button.classList.toggle(
+                    "active",
+                    button.dataset.filter === "all"
+                );
+
+            }
+        );
+
+        applyRecommendationFilter();
+
+    });
+
+
+    // Initial update
+    updateRecommendations();
+
+
+    // Update when progress or settings change in another tab
+    window.addEventListener("storage", function(event) {
+
+        if (
+            event.key === storageKey ||
+            event.key === settingsKey
+        ) {
+
+            updateRecommendations();
+
+        }
+
+    });
+
+</script>
+
+
+<style>
+
+    .recommendation-banner {
+        background: var(--navy);
+        color: white;
+        padding: 30px;
+        border-radius: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 30px;
+    }
+
+    .recommendation-banner h2 {
+        font-size: 23px;
+        font-weight: 800;
+        margin: 10px 0;
+    }
+
+    .recommendation-banner p {
+        color: #d1d9e9;
+        font-size: 13px;
+        margin-bottom: 0;
+    }
+
+    .recommendation-banner > i {
+        font-size: 55px;
+        color: #58d5c1;
+    }
+
+
+    /* Summary Statistics */
+    .recommendation-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 35px;
+    }
+
+    .recommendation-stat {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .recommendation-stat > i {
+        font-size: 25px;
+        color: var(--teal);
+    }
+
+    .recommendation-stat h3 {
+        font-size: 22px;
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .recommendation-stat span {
+        color: var(--muted);
+        font-size: 11px;
+    }
+
+
+    /* Heading */
+    .recommendation-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .recommendation-heading h2 {
+        font-size: 21px;
+        font-weight: 800;
+        margin-top: 7px;
+    }
+
+
+    /* Filters */
+    .recommendation-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 22px;
+    }
+
+    .filter-btn {
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--muted);
+        padding: 9px 15px;
+        border-radius: 22px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+        background: var(--navy);
+        color: white;
+        border-color: var(--navy);
+    }
+
+
+    /* Recommendation Grid */
+    .recommendation-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px;
+    }
+
+    .recommendation-card {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        padding: 22px;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .recommendation-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 18px;
+        gap: 8px;
+    }
+
+    .recommendation-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+        background: #e8f5f2;
+        color: var(--teal);
+    }
+
+    .recommendation-status {
+        font-size: 10px;
+        font-weight: 700;
+        color: var(--teal);
+        background: #e8f5f2;
+        padding: 7px 10px;
+        border-radius: 20px;
+    }
+
+    .recommendation-card h3 {
+        font-size: 16px;
+        font-weight: 800;
+        margin-bottom: 8px;
+    }
+
+    .recommendation-card > p {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+        min-height: 40px;
+    }
+
+
+    /* Progress */
+    .recommendation-progress {
+        margin-top: auto;
+        padding-top: 18px;
+    }
+
+    .recommendation-progress-top {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 9px;
+        font-size: 11px;
+        color: var(--muted);
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 7px;
+        background: #edf0f4;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--teal);
+        border-radius: 10px;
+        transition: width 0.3s ease;
+    }
+
+
+    /* Course Link */
+    .recommendation-link {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--line);
+        color: var(--teal);
+        font-size: 12px;
+        font-weight: 800;
+        text-decoration: none;
+    }
+
+    .recommendation-link:hover {
+        color: var(--navy);
+    }
+
+
+    /* Empty Results */
+    .recommendation-empty {
+        text-align: center;
+        padding: 50px 20px;
+    }
+
+    .recommendation-empty > i {
+        font-size: 40px;
+        color: var(--muted);
+    }
+
+    .recommendation-empty h3 {
+        margin-top: 15px;
+        font-weight: 800;
+    }
+
+    .recommendation-empty p {
+        color: var(--muted);
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+
+    /* Responsive */
+    @media(max-width: 1000px) {
+
+        .recommendation-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .recommendation-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+    }
+
+    @media(max-width: 600px) {
+
+        .recommendation-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .recommendation-stats {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .recommendation-banner > i {
+            font-size: 35px;
+        }
+
+    }
+
+</style>
+
+{% endblock %}

@@ -1,0 +1,488 @@
+
+{% extends "base.html" %}
+
+{% block title %}All Courses | Skill Sphere{% endblock %}
+
+{% block body %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="topbar">
+
+            <div>
+                <span class="eyebrow">EXPLORE THE LIBRARY</span>
+                <h1 class="page-title">All Courses</h1>
+                <p class="muted">Discover your next learning path.</p>
+            </div>
+
+            <div class="avatar">
+                {{ learner[:1]|upper }}
+            </div>
+
+        </header>
+
+
+        <!-- Course Collection -->
+        <section class="section-heading mt-4">
+
+            <div>
+                <span class="eyebrow">COURSE COLLECTION</span>
+                <h2>Explore course domains</h2>
+            </div>
+
+            <span class="count-pill" id="courseCount">
+                {{ courses|length }} courses available
+            </span>
+
+        </section>
+
+
+        <!-- Search -->
+        <div class="search-pill mt-3 mb-3">
+
+            <i class="bi bi-search"></i>
+
+            <input
+                type="text"
+                id="courseSearch"
+                placeholder="Search courses...">
+
+        </div>
+
+
+        <!-- Filters and Sorting -->
+        <div class="d-flex flex-wrap gap-3 mb-4">
+
+            <select id="categoryFilter" class="form-select"
+                    style="max-width: 230px;">
+
+                <option value="all">All Categories</option>
+                <option value="programming">Programming</option>
+                <option value="web">Web Development</option>
+                <option value="data">Data & AI</option>
+                <option value="cloud">Cloud Computing</option>
+                <option value="security">Cybersecurity</option>
+                <option value="database">Database</option>
+                <option value="mobile">Mobile Development</option>
+                <option value="game">Game Development</option>
+                <option value="network">Networking</option>
+
+            </select>
+
+
+            <select id="sortCourses" class="form-select"
+                    style="max-width: 230px;">
+
+                <option value="default">Default Order</option>
+                <option value="az">Name: A to Z</option>
+                <option value="za">Name: Z to A</option>
+                <option value="paths">Most Learning Paths</option>
+                <option value="progress">Highest Progress</option>
+
+            </select>
+
+        </div>
+
+
+        <!-- Course Cards -->
+        <section class="course-grid" id="courseGrid">
+
+            {% for name, course in courses.items() %}
+
+            {% set category = 'programming' %}
+
+            {% if name == 'Web Development' %}
+                {% set category = 'web' %}
+            {% elif name in ['Machine Learning', 'Artificial Intelligence', 'Data Science'] %}
+                {% set category = 'data' %}
+            {% elif name in ['Amazon Web Services (AWS)', 'Cloud Computing'] %}
+                {% set category = 'cloud' %}
+            {% elif name == 'Ethical Hacking' %}
+                {% set category = 'security' %}
+            {% elif name == 'SQL' %}
+                {% set category = 'database' %}
+            {% elif name == 'Android Development' %}
+                {% set category = 'mobile' %}
+            {% elif name == 'Unity' %}
+                {% set category = 'game' %}
+            {% elif name == 'Computer Networks' %}
+                {% set category = 'network' %}
+            {% endif %}
+
+
+            {% set lesson_count = namespace(value=0) %}
+
+            {% for subcategory, topics in course.subcourses.items() %}
+                {% for topic in topics %}
+                    {% set lesson_count.value = lesson_count.value + 1 %}
+                {% endfor %}
+            {% endfor %}
+
+
+            <a
+                class="course-card"
+                href="{{ url_for('courses', course_name=name) }}"
+
+                data-course="{{ (name ~ ' ' ~ course.description)|lower }}"
+                data-course-name="{{ name }}"
+                data-category="{{ category }}"
+                data-paths="{{ course.subcourses|length }}"
+                data-total-lessons="{{ lesson_count.value }}"
+                data-progress="0">
+
+                <!-- Course Cover -->
+                <div class="course-cover {{ course.color }}">
+
+                    <span class="cover-index">
+                        DOMAIN {{ "%02d"|format(loop.index) }}
+                    </span>
+
+                    <i class="bi {{ course.icon }}"></i>
+
+                </div>
+
+
+                <!-- Course Details -->
+                <div class="course-card-body">
+
+                    <span class="course-kicker">TECHNOLOGY</span>
+
+                    <h3>{{ name }}</h3>
+
+                    <p>{{ course.description }}</p>
+
+
+                    <!-- Learning Paths -->
+                    <div class="course-card-bottom">
+
+                        <span>
+                            {{ course.subcourses|length }} learning paths
+                        </span>
+
+                        <span class="round-arrow">
+                            Explore
+                            <i class="bi bi-arrow-up-right"></i>
+                        </span>
+
+                    </div>
+
+
+                    <!-- Course Progress -->
+                    <div class="mt-3">
+
+                        <div class="d-flex justify-content-between">
+
+                            <small>Course Progress</small>
+
+                            <small class="course-progress-text">
+                                0% completed
+                            </small>
+
+                        </div>
+
+                        <div class="progress mt-2"
+                             style="height: 7px;">
+
+                            <div
+                                class="progress-bar course-progress-bar"
+                                role="progressbar"
+                                style="width: 0%;"
+                                aria-valuenow="0"
+                                aria-valuemin="0"
+                                aria-valuemax="100">
+                            </div>
+
+                        </div>
+
+                        <small class="course-lesson-count muted">
+                            0 / {{ lesson_count.value }} lessons completed
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </a>
+
+            {% endfor %}
+
+        </section>
+
+
+        <!-- Empty Search Result -->
+        <div id="noResults"
+             class="text-center py-5"
+             style="display:none;">
+
+            <i class="bi bi-search"
+               style="font-size: 35px;"></i>
+
+            <h3 class="mt-3">No courses found</h3>
+
+            <p class="muted">
+                We couldn't find any courses matching your search
+                or selected filters.
+            </p>
+
+            <button
+                type="button"
+                class="btn btn-outline-primary mt-2"
+                id="clearFilters">
+
+                <i class="bi bi-arrow-counterclockwise"></i>
+                Clear Filters
+
+            </button>
+
+        </div>
+
+
+        <!-- Footer -->
+        <footer class="page-footer">
+
+            Skill Sphere
+            <span>·</span>
+            Learn with clarity. Grow with consistency.
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Course Search, Filters, Sorting and Progress -->
+<script>
+
+    const search = document.getElementById("courseSearch");
+
+    const categoryFilter =
+        document.getElementById("categoryFilter");
+
+    const sortCourses =
+        document.getElementById("sortCourses");
+
+    const courseGrid =
+        document.getElementById("courseGrid");
+
+    const courseCount =
+        document.getElementById("courseCount");
+
+    const noResults =
+        document.getElementById("noResults");
+
+    const clearFilters =
+        document.getElementById("clearFilters");
+
+    const storageKey = "skillsphere_completed_lessons";
+
+
+    // Get completed lessons from localStorage
+    function getCompletedLessons() {
+
+        try {
+
+            const savedData = localStorage.getItem(storageKey);
+
+            return savedData ? JSON.parse(savedData) : [];
+
+        } catch (error) {
+
+            console.error("Unable to read progress:", error);
+
+            return [];
+
+        }
+
+    }
+
+
+    // Update progress for every course
+    function updateCourseProgress() {
+
+        const completedLessons = getCompletedLessons();
+
+        document.querySelectorAll(".course-card").forEach(card => {
+
+            const courseName = card.dataset.courseName;
+
+            const totalLessons =
+                Number(card.dataset.totalLessons);
+
+            const courseCompleted = completedLessons.filter(id => {
+
+                return typeof id === "string" &&
+                    id.split("|||")[0] === courseName;
+
+            }).length;
+
+            const percentage = totalLessons > 0
+                ? Math.min(100, Math.round(
+                    courseCompleted / totalLessons * 100
+                ))
+                : 0;
+
+            card.dataset.progress = percentage;
+
+            card.querySelector(".course-progress-text").textContent =
+                percentage + "% completed";
+
+            card.querySelector(".course-progress-bar").style.width =
+                percentage + "%";
+
+            card.querySelector(".course-progress-bar")
+                .setAttribute("aria-valuenow", percentage);
+
+            card.querySelector(".course-lesson-count").textContent =
+                courseCompleted + " / " + totalLessons +
+                " lessons completed";
+
+        });
+
+    }
+
+
+    // Search, category filtering and sorting
+    function updateCourses() {
+
+        const searchValue = search.value.toLowerCase().trim();
+
+        const selectedCategory = categoryFilter.value;
+
+        const sortValue = sortCourses.value;
+
+        const cards = Array.from(
+            document.querySelectorAll(".course-card")
+        );
+
+
+        // Sort cards
+        cards.sort((a, b) => {
+
+            const nameA = a.dataset.courseName.toLowerCase();
+            const nameB = b.dataset.courseName.toLowerCase();
+
+            const pathsA = Number(a.dataset.paths);
+            const pathsB = Number(b.dataset.paths);
+
+            const progressA = Number(a.dataset.progress);
+            const progressB = Number(b.dataset.progress);
+
+            if (sortValue === "az") {
+                return nameA.localeCompare(nameB);
+            }
+
+            if (sortValue === "za") {
+                return nameB.localeCompare(nameA);
+            }
+
+            if (sortValue === "paths") {
+                return pathsB - pathsA;
+            }
+
+            if (sortValue === "progress") {
+                return progressB - progressA;
+            }
+
+            return 0;
+
+        });
+
+
+        // Display matching courses
+        let visibleCount = 0;
+
+        cards.forEach(card => {
+
+            const matchesSearch =
+                card.dataset.course.includes(searchValue);
+
+            const matchesCategory =
+                selectedCategory === "all" ||
+                card.dataset.category === selectedCategory;
+
+            const shouldDisplay =
+                matchesSearch && matchesCategory;
+
+            card.style.display = shouldDisplay ? "" : "none";
+
+            if (shouldDisplay) {
+                visibleCount++;
+            }
+
+            courseGrid.appendChild(card);
+
+        });
+
+
+        // Update result count
+        courseCount.textContent =
+            visibleCount +
+            (visibleCount === 1
+                ? " course found"
+                : " courses found");
+
+
+        // Show empty result message
+        noResults.style.display =
+            visibleCount === 0 ? "block" : "none";
+
+        courseGrid.style.display =
+            visibleCount === 0 ? "none" : "";
+
+    }
+
+
+    // Search event
+    search.addEventListener("input", updateCourses);
+
+
+    // Category filter event
+    categoryFilter.addEventListener("change", updateCourses);
+
+
+    // Sorting event
+    sortCourses.addEventListener("change", updateCourses);
+
+
+    // Clear all filters
+    clearFilters.addEventListener("click", function () {
+
+        search.value = "";
+
+        categoryFilter.value = "all";
+
+        sortCourses.value = "default";
+
+        updateCourses();
+
+    });
+
+
+    // Initial page setup
+    updateCourseProgress();
+
+    updateCourses();
+
+
+    // Refresh progress if another tab changes it
+    window.addEventListener("storage", function (event) {
+
+        if (event.key === storageKey) {
+
+            updateCourseProgress();
+
+            updateCourses();
+
+        }
+
+    });
+
+</script>
+
+{% endblock %}

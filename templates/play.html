@@ -1,0 +1,304 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ topic.title }} | Skill Sphere{% endblock %}
+
+{% block body %}
+
+<div class="app-shell">
+
+    {% include "sidebar.html" %}
+
+    <main class="main-content">
+
+        <!-- Page Header -->
+        <header class="topbar">
+
+            <div>
+
+                <a class="back-link"
+                   href="{{ url_for('courses', course_name=course_name) }}">
+
+                    <i class="bi bi-arrow-left"></i>
+                    {{ course_name }}
+
+                </a>
+
+                <h1 class="page-title mt-2">
+                    {{ topic.title }}
+                </h1>
+
+                <p class="muted mb-0">
+                    {{ subcategory }} · Video lesson
+                </p>
+
+            </div>
+
+            <div class="avatar">
+                {{ session.get('learner', 'L')[:1]|upper }}
+            </div>
+
+        </header>
+
+
+        <!-- Video and Playlist -->
+        <div class="video-layout mt-4">
+
+            <!-- Video Player -->
+            <section class="video-main">
+
+                <div class="video-frame">
+
+                    <iframe
+                        src="https://www.youtube-nocookie.com/embed/{{ topic.video_id }}"
+                        title="{{ topic.title }}"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen>
+                    </iframe>
+
+                </div>
+
+
+                <!-- Video Information -->
+                <div class="video-info">
+
+                    <span class="eyebrow">
+                        NOW PLAYING
+                    </span>
+
+                    <h2>{{ topic.title }}</h2>
+
+                    <p class="muted">
+                        Watch the tutorial and follow along
+                        with the concepts at your own pace.
+                    </p>
+
+
+                    <!-- Completion Button -->
+                    <button
+                        type="button"
+                        id="completionButton"
+                        class="btn btn-outline-success">
+
+                        <i class="bi bi-check-circle"></i>
+                        Mark as Completed
+
+                    </button>
+
+                    <p
+                        id="completionMessage"
+                        class="completion-message"
+                        aria-live="polite">
+                    </p>
+
+                </div>
+
+            </section>
+
+
+            <!-- Lesson Playlist -->
+            <aside class="playlist-card">
+
+                <div class="playlist-header">
+
+                    <div>
+
+                        <span class="eyebrow">
+                            YOUR LEARNING PATH
+                        </span>
+
+                        <h3>{{ subcategory }}</h3>
+
+                    </div>
+
+                    <span class="count-pill">
+                        {{ topics|length }} lessons
+                    </span>
+
+                </div>
+
+
+                {% for item in topics %}
+
+                <a
+                    class="playlist-item {{ 'current' if item.title == topic.title else '' }}"
+                    href="{{ url_for(
+                        'play',
+                        course_name=course_name,
+                        subcategory=subcategory,
+                        topic=item.title
+                    ) }}">
+
+                    <span class="playlist-play">
+                        <i class="bi bi-play-fill"></i>
+                    </span>
+
+                    <span>{{ item.title }}</span>
+
+                    <i class="bi bi-chevron-right ms-auto"></i>
+
+                </a>
+
+                {% endfor %}
+
+            </aside>
+
+        </div>
+
+
+        <!-- Footer -->
+        <footer class="page-footer">
+
+            Skill Sphere
+            <span>·</span>
+            Learn with clarity. Grow with consistency.
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- Lesson ID: Jinja is kept inside HTML -->
+<div
+    id="lessonData"
+    data-lesson-id="{{ course_name }}|||{{ subcategory }}|||{{ topic.title }}"
+    hidden>
+</div>
+
+
+<!-- Lesson Completion Functionality -->
+<script>
+
+    const lessonData = document.getElementById("lessonData");
+
+    const lessonId = lessonData.dataset.lessonId;
+
+    const completionButton =
+        document.getElementById("completionButton");
+
+    const completionMessage =
+        document.getElementById("completionMessage");
+
+    const storageKey = "skillsphere_completed_lessons";
+
+
+    // Get completed lessons
+    function getCompletedLessons() {
+
+        try {
+
+            const savedData = localStorage.getItem(storageKey);
+
+            return savedData ? JSON.parse(savedData) : [];
+
+        } catch (error) {
+
+            console.error("Unable to read lesson progress:", error);
+
+            return [];
+
+        }
+
+    }
+
+
+    // Update completion button
+    function updateCompletionButton() {
+
+        const completedLessons = getCompletedLessons();
+
+        const isCompleted =
+            completedLessons.includes(lessonId);
+
+
+        if (isCompleted) {
+
+            completionButton.className = "btn btn-success";
+
+            completionButton.innerHTML =
+                '<i class="bi bi-check-circle-fill"></i> Completed';
+
+            completionMessage.textContent =
+                "Great work! You completed this lesson.";
+
+        } else {
+
+            completionButton.className =
+                "btn btn-outline-success";
+
+            completionButton.innerHTML =
+                '<i class="bi bi-check-circle"></i> Mark as Completed';
+
+            completionMessage.textContent = "";
+
+        }
+
+    }
+
+
+    // Save or undo lesson completion
+    completionButton.addEventListener("click", function () {
+
+        const completedLessons = getCompletedLessons();
+
+        const index = completedLessons.indexOf(lessonId);
+
+
+        if (index === -1) {
+
+            completedLessons.push(lessonId);
+
+        } else {
+
+            completedLessons.splice(index, 1);
+
+        }
+
+
+        try {
+
+            localStorage.setItem(
+                storageKey,
+                JSON.stringify(completedLessons)
+            );
+
+            updateCompletionButton();
+
+        } catch (error) {
+
+            completionMessage.textContent =
+                "Unable to save progress in this browser.";
+
+            console.error("Unable to save lesson progress:", error);
+
+        }
+
+    });
+
+
+    // Restore saved completion status
+    updateCompletionButton();
+
+</script>
+
+
+<style>
+
+    .completion-message {
+        color: #087c73;
+        font-size: 12px;
+        margin-top: 10px;
+    }
+
+    #completionButton {
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 10px 17px;
+    }
+
+</style>
+
+{% endblock %}

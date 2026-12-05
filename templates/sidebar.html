@@ -1,0 +1,106 @@
+
+<aside class="sidebar">
+
+    <!-- Brand -->
+    <a class="brand" href="{{ url_for('dashboard') }}">
+
+        <span class="brand-mark">
+            <i class="bi bi-mortarboard-fill"></i>
+        </span>
+
+        <span>
+            Skill Sphere
+            <small>Learn · Practice · Grow</small>
+        </span>
+
+    </a>
+
+
+    <!-- Main Menu -->
+    <div class="sidebar-label">MENU</div>
+
+    <nav class="side-nav">
+
+        <!-- Dashboard -->
+        <a href="{{ url_for('dashboard') }}"
+           class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+
+            <i class="bi bi-grid-1x2"></i>
+            Dashboard
+
+        </a>
+
+
+        <!-- Courses -->
+        <a href="{{ url_for('all_courses') }}"
+           class="{{ 'active' if request.endpoint == 'all_courses' or request.endpoint == 'courses' else '' }}">
+
+            <i class="bi bi-journals"></i>
+            Courses
+
+        </a>
+
+
+        <!-- Recommendations -->
+        <a href="{{ url_for('recommendations') }}"
+           class="{{ 'active' if request.endpoint == 'recommendations' else '' }}">
+
+            <i class="bi bi-stars"></i>
+            Recommendations
+
+        </a>
+
+
+        <!-- Progress -->
+        <a href="{{ url_for('progress') }}"
+           class="{{ 'active' if request.endpoint == 'progress' else '' }}">
+
+            <i class="bi bi-graph-up-arrow"></i>
+            Progress
+
+        </a>
+
+
+        <!-- Profile -->
+        <a href="{{ url_for('profile') }}"
+           class="{{ 'active' if request.endpoint == 'profile' else '' }}">
+
+            <i class="bi bi-person-circle"></i>
+            My Profile
+
+        </a>
+        <a href="{{ url_for('settings') }}"
+   class="{{ 'active' if request.endpoint == 'settings' else '' }}">
+    <i class="bi bi-gear"></i>
+    Settings
+</a>
+
+    </nav>
+
+
+    <!-- Sidebar Bottom -->
+    <div class="sidebar-bottom">
+
+        <div class="sidebar-tip">
+
+            <i class="bi bi-lightbulb"></i>
+
+            <strong>Keep learning.</strong>
+
+            <span>Small steps build strong skills.</span>
+
+        </div>
+
+
+        <!-- Logout -->
+        <a class="logout-link"
+           href="{{ url_for('logout') }}">
+
+            <i class="bi bi-box-arrow-left"></i>
+            Log out
+
+        </a>
+
+    </div>
+
+</aside>

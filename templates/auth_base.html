@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<main class="auth-page">
+  <section class="auth-card">
+    <a class="brand brand-dark mb-4" href="{{ url_for('login') }}"><span class="brand-mark"><i class="bi bi-mortarboard-fill"></i></span><span>Skill Sphere<small>Learn · Practice · Grow</small></span></a>
+    {% block auth_content %}{% endblock %}
+  </section>
+  <div class="auth-decoration decoration-one"></div><div class="auth-decoration decoration-two"></div>
+</main>
+{% endblock %}
